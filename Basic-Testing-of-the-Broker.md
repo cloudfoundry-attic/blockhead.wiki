@@ -12,26 +12,39 @@ go build cmd/broker/main.go
 ./main config.json services/
 ```
 
-- Curl the service broker endpoint:
+#### Get the service catalog
+
+Curl the service broker endpoint for the `catalog`:
 
 ```
-curl -u "test:test" -H "X-Broker-API-Version: 2.0" localhost:3333/v2/catalog
+curl http://test:test@localhost:3333/v2/catalog -H "X-Broker-API-Version: 2.14" 
+```
+If you have `jq` installed, for services with a single plan, you can get `service_id` and `plan_id` using the following command:
+
+```
+curl http://test:test@localhost:3333/v2/catalog -H "X-Broker-API-Version: 2.14" | jq '.services[] | {service_id: .id, plan_id: .plans[].id}'
+```
+this would result in a json object like the following:
+
+```
+{
+  "service_id": "[SERVICE-ID]",
+  "plan_id": "[PLAN-ID]"
+}
 ```
 
-- Provision the service using the data:
+#### Provision the service
+With the `[SERVICE-ID]` and `[PLAN-ID]` from the above, the service instance can be provisioned like below:
 ```
-curl http://test:test@localhost:3333/v2/service_instances/12312312412423234234 -d '{
-  "service_id": "[SERVICE-ID-FROM-PREVIOUS-CALL]",
-  "plan_id": "[PLAN-ID-FROM-PREVIOUS-CALL]",
-  "context": {
-    "platform": "cloudfoundry",
-    "some_field": "some-contextual-data"
-  },
-  "organization_guid": "org-guid-here",
-  "space_guid": "space-guid-here",
-  "parameters": {
-    "parameter1": 1,
-    "parameter2": "foo"
-  }
+curl http://test:test@localhost:3333/v2/service_instances/[INSTANCE-ID] -d '{
+  "service_id": "[SERVICE-ID]",
+  "plan_id": "[PLAN-ID-FROM]"
 }' -X PUT -H "X-Broker-API-Version: 2.14" -H "Content-Type: application/json"
+```
+
+`[INSTANCE-ID]` should be a unique identifier for the provisioned service.
+
+#### Deprovision the service
+```
+curl "http://test:test@localhost:3333/v2/service_instances/[INSTANCE-ID]?service_id=[SERVICE-ID]&plan_id[PLAN-ID] -X DELETE -H "X-Broker-API-Version: 2.14"
 ```
